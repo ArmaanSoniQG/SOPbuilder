@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>forklift sop — gamified</title>
+<style>
+  :root{
+    --bg:#1a1a1a; --card:#242424; --card2:#2c2c2c;
+    --amber:#e8932a; --amber-dim:#b9741f;
+    --ink:#f4f1ec; --muted:#9a948c; --line:#3a3a3a;
+    --good:#46b86b; --bad:#e5544b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    text-transform:lowercase; letter-spacing:.2px;
+    display:flex; justify-content:center; min-height:100vh;
+  }
+  .wrap{width:100%; max-width:560px; padding:20px 18px 40px; display:flex; flex-direction:column; min-height:100vh}
+  .mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; text-transform:none}
+
+  /* ---------- start screen ---------- */
+  .tag{color:var(--amber); font-size:12px; letter-spacing:2px; font-weight:700}
+  h1{font-size:30px; line-height:1.1; margin:10px 0 6px; font-weight:800}
+  .sub{color:var(--muted); font-size:15px; line-height:1.5; margin-bottom:22px}
+  .stats{display:flex; gap:10px; margin-bottom:22px; flex-wrap:wrap}
+  .stat{flex:1 1 30%; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 12px}
+  .stat .num{font-size:26px; font-weight:800; color:var(--amber); text-transform:none}
+  .stat .lbl{font-size:11px; color:var(--muted); margin-top:3px; line-height:1.3}
+  .note{background:var(--card); border-left:3px solid var(--amber); border-radius:8px; padding:14px 16px; font-size:13px; color:var(--muted); line-height:1.55; margin-bottom:24px}
+  .note b{color:var(--ink); font-weight:700}
+
+  .btn{
+    background:var(--amber); color:#1a1a1a; border:none; border-radius:14px;
+    padding:16px; font-size:16px; font-weight:800; width:100%; cursor:pointer;
+    text-transform:lowercase; letter-spacing:.5px; box-shadow:0 4px 0 var(--amber-dim);
+    transition:transform .05s, box-shadow .05s;
+  }
+  .btn:active{transform:translateY(3px); box-shadow:0 1px 0 var(--amber-dim)}
+  .btn.ghost{background:transparent; color:var(--muted); box-shadow:none; border:1px solid var(--line); font-weight:600; margin-top:10px}
+  .btn:disabled{opacity:.35; cursor:not-allowed; box-shadow:0 4px 0 var(--amber-dim)}
+
+  .src{font-size:11px; color:#6b665f; margin-top:auto; padding-top:24px; line-height:1.5; text-transform:none}
+  .src a{color:#8a8178}
+
+  /* ---------- quiz hud ---------- */
+  .hud{display:flex; align-items:center; gap:12px; margin-bottom:18px}
+  .bar{flex:1; height:12px; background:var(--card); border-radius:99px; overflow:hidden}
+  .fill{height:100%; width:0%; background:var(--amber); border-radius:99px; transition:width .35s ease}
+  .hearts{font-size:14px; color:var(--bad); letter-spacing:1px; min-width:54px; text-align:right}
+  .xp{font-size:14px; font-weight:800; color:var(--amber); text-transform:none; min-width:54px}
+
+  .modtag{font-size:11px; letter-spacing:2px; color:var(--amber); font-weight:700; margin-bottom:8px}
+  .q{font-size:21px; line-height:1.3; font-weight:700; margin-bottom:22px; min-height:56px}
+  .opts{display:flex; flex-direction:column; gap:11px}
+  .opt{
+    background:var(--card); border:2px solid var(--line); border-radius:14px;
+    padding:16px 18px; font-size:16px; cursor:pointer; text-align:left;
+    color:var(--ink); transition:border-color .12s, background .12s;
+  }
+  .opt:hover{border-color:#555}
+  .opt.sel{border-color:var(--amber); background:var(--card2)}
+  .opt.correct{border-color:var(--good); background:rgba(70,184,107,.12)}
+  .opt.wrong{border-color:var(--bad); background:rgba(229,84,75,.12)}
+  .opt:disabled{cursor:default}
+
+  /* ---------- feedback ---------- */
+  .fb{position:fixed; left:0; right:0; bottom:0; padding:20px 18px 28px; border-top-left-radius:18px; border-top-right-radius:18px; transform:translateY(110%); transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .fb.show{transform:translateY(0)}
+  .fb.ok{background:#16301f; border-top:2px solid var(--good)}
+  .fb.no{background:#321817; border-top:2px solid var(--bad)}
+  .fb .wrap2{max-width:560px; margin:0 auto}
+  .fb .head{display:flex; align-items:center; gap:10px; font-size:18px; font-weight:800; margin-bottom:8px}
+  .fb.ok .head{color:var(--good)} .fb.no .head{color:var(--bad)}
+  .fb .why{font-size:14px; line-height:1.55; color:var(--ink); margin-bottom:16px; text-transform:none}
+  .fb .why b{color:var(--amber)}
+  .fb .cont{background:var(--ink); color:#1a1a1a}
+  .fb.ok .cont{background:var(--good); color:#0c1f13; box-shadow:0 4px 0 #2f7e48}
+  .fb.no .cont{background:var(--bad); color:#2a0e0c; box-shadow:0 4px 0 #9c3a34}
+
+  /* ---------- complete ---------- */
+  .big{font-size:64px; font-weight:800; color:var(--amber); text-transform:none; line-height:1}
+  .ring{display:flex; gap:14px; margin:20px 0}
+  .ring .cell{flex:1; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; text-align:center}
+  .ring .cell .v{font-size:30px; font-weight:800; color:var(--ink); text-transform:none}
+  .ring .cell .k{font-size:11px; color:var(--muted); margin-top:4px}
+
+  .hide{display:none !important}
+  .toast{position:fixed; top:14px; left:50%; transform:translateX(-50%) translateY(-80px); background:var(--amber); color:#1a1a1a; font-weight:800; padding:10px 18px; border-radius:99px; font-size:13px; transition:transform .3s; z-index:50}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START -->
+  <section id="start">
+    <div class="tag">freightwave · sop wedge demo</div>
+    <h1>the forklift sop,<br>actually learned.</h1>
+    <p class="sub">a 60-page safety doc nobody reads, cut into 60-second rounds.
+    real sop. real rules. measurable adherence — the thing you can't get from a binder.</p>
+
+    <div class="stats">
+      <div class="stat"><div class="num">70%</div><div class="lbl">of forklift accidents preventable with training</div></div>
+      <div class="stat"><div class="num">$41k</div><div class="lbl">avg cost per medically-consulted injury</div></div>
+      <div class="stat"><div class="num">~10</div><div class="lbl">days till new hires revert to old habits</div></div>
+    </div>
+
+    <div class="note"><b>the pitch in one line:</b> the binder gets signed and forgotten.
+    this turns the sop into reps you can <b>score per operator</b> — so a supervisor sees who's actually retained it before they're on the floor.</div>
+
+    <button class="btn" onclick="start()">start the round →</button>
+    <button class="btn ghost" onclick="document.getElementById('how').classList.toggle('hide')">what's inside ↓</button>
+    <div id="how" class="note hide" style="margin-top:14px">5 modules · 24 questions · sourced from the unl ehs forklift sop (osha 1910.178):
+    pre-op inspection → picking up loads → travel & slopes → pedestrians & parking → fueling + the load-center math that trips up every new hire.</div>
+
+    <div class="src">source: university of nebraska–lincoln environmental health &amp; safety, "forklift / powered industrial truck safety" sop (rev. 5/21), built on osha 29 cfr 1910.178. questions paraphrased for training. demo asset — not a certified training record.</div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="hide">
+    <div class="hud">
+      <div class="hearts" id="hearts">♥♥♥</div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="xp mono" id="xp">0 xp</div>
+    </div>
+    <div class="modtag" id="modtag">module</div>
+    <div class="q" id="qtext">question</div>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <!-- COMPLETE -->
+  <section id="complete" class="hide">
+    <div class="tag">round complete</div>
+    <div class="big mono" id="masteryNum">0%</div>
+    <h1 style="margin-top:4px">sop mastery</h1>
+    <p class="sub" id="completeLine">here's how this operator scored.</p>
+
+    <div class="ring">
+      <div class="cell"><div class="v mono" id="cScore">0/24</div><div class="k">correct</div></div>
+      <div class="cell"><div class="v mono" id="cXp">0</div><div class="k">xp earned</div></div>
+      <div class="cell"><div class="v mono" id="cStreak">0</div><div class="k">best streak</div></div>
+    </div>
+
+    <div class="note"><b>what to show parth:</b> this is the score a supervisor never gets from a signed binder.
+    every wrong answer above is a habit that would've walked onto the floor uncorrected.
+    ask him: <b>"would you pay to see this number for every new hire — or build it yourself?"</b></div>
+
+    <button class="btn" onclick="restart()">run it again</button>
+  </section>
+
+  <div class="src" id="footsrc" style="display:none"></div>
+</div>
+
+<!-- feedback drawer -->
+<div class="fb" id="fb">
+  <div class="wrap2">
+    <div class="head" id="fbHead"></div>
+    <div class="why" id="fbWhy"></div>
+    <button class="btn cont" id="fbBtn" onclick="next()">continue</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const Q = [
+  // ---- module 1: before you operate ----
+  {m:"module 1 · before you operate", q:"how often must you inspect the forklift?", type:"mc",
+   opts:["once a week","before each shift","only after a breakdown","once a month"], ans:1,
+   why:"the operator must complete a pre-operational inspection <b>before the start of every shift</b>. a truck that fails the checklist is taken out of service — no exceptions."},
+  {m:"module 1 · before you operate", q:"the job's urgent and the forklift failed its pre-op check. you can still use it for a quick task.", type:"tf", ans:1,
+   why:"false. do <b>not</b> operate a pit that fails the pre-operational checklist. urgency never overrides it — report the defect and take it out of service."},
+  {m:"module 1 · before you operate", q:"who is allowed to operate the forklift?", type:"mc",
+   opts:["anyone with a driver's license","only trained + currently-authorized operators","any warehouse staff in a pinch","anyone supervised by a manager"], ans:1,
+   why:"only <b>trained personnel with current authorization</b> may operate a pit. a certified operator can't hand the keys to an uncertified one — that voids certification."},
+  {m:"module 1 · before you operate", q:"a lift chain looks loose. how do you check the tension?", type:"mc",
+   opts:["reach in and feel it by hand","use a stick or tool — never your hands","start the engine and watch it move","skip it, report later"], ans:1,
+   why:"never put any body part between the uprights of the mast. check chain tension with a <b>stick or device</b>, key off. hands in the mast is how people lose fingers."},
+  {m:"module 1 · before you operate", q:"seatbelts are optional on sit-down forklifts if you're only going a short distance.", type:"tf", ans:1,
+   why:"false. operators <b>must wear seatbelts</b> on all equipped trucks. in a tip-over, the belt is what keeps you inside the cage instead of under it."},
+
+  // ---- module 2: picking up a load ----
+  {m:"module 2 · picking up a load", q:"for the most stable lift, the heaviest part of the load should sit:", type:"mc",
+   opts:["as far out on the forks as possible","closest to the mast","centered between the forks' tips","on the right fork"], ans:1,
+   why:"position the load so the <b>heaviest portion is closest to the mast</b> and the load-center distance is shortest. weight far out front pulls the rear wheels up — that's a tip-over."},
+  {m:"module 2 · picking up a load", q:"the load's a bit too heavy. you can bolt on a counterweight to lift it.", type:"tf", ans:1,
+   why:"false. <b>never counterweight a forklift to increase capacity</b>, and never exceed the rated load. the rating is set for the truck's geometry — beating it invites loss of steering and tip-over."},
+  {m:"module 2 · picking up a load", q:"before pulling a pallet out of a parked trailer, you must:", type:"mc",
+   opts:["honk twice","set (lock) the trailer brakes and chock the wheels","lower your forks fully","turn on your headlights"], ans:1,
+   why:"when loading/unloading a trailer, the vehicle's <b>brakes must be set and the wheels chocked</b> — plus jack stands if the tractor isn't attached — so the trailer can't roll or pull away under you."},
+  {m:"module 2 · picking up a load", q:"the load is light, so lifting it on a single fork is fine.", type:"tf", ans:1,
+   why:"false. <b>do not lift a load with one fork.</b> uneven support twists the load off the tips no matter how light it feels."},
+  {m:"module 2 · picking up a load", q:"a coworker is standing under the raised forks waiting for the load. you should:", type:"mc",
+   opts:["lower slowly so it's safe","tell them to move — no one stands under elevated forks","hand them the load by hand","proceed, they're experienced"], ans:1,
+   why:"<b>no person may stand or walk under elevated forks.</b> hydraulics fail, loads shift — there's no 'careful enough' under a raised load."},
+
+  // ---- module 3: travel & slopes ----
+  {m:"module 3 · travel & slopes", q:"you reach a blind intersection. the rule is:", type:"mc",
+   opts:["speed through to clear it fast","stop, sound horn, look both ways, proceed slowly","honk and keep rolling","reverse out"], ans:1,
+   why:"at blind intersections: <b>stop → sound the horn → look both ways → proceed slowly.</b> most dock collisions happen exactly here."},
+  {m:"module 3 · travel & slopes", q:"slamming into reverse is a fine way to brake quickly.", type:"tf", ans:1,
+   why:"false. the operator is <b>not permitted to use reverse as a brake.</b> it wrecks the drivetrain and throws the load — use the actual brake."},
+  {m:"module 3 · travel & slopes", q:"a tall load is blocking your forward view. you should:", type:"mc",
+   opts:["raise it higher to see under it","stand up to see over it","travel in reverse, facing your direction of travel","have a coworker ride on front and point"], ans:2,
+   why:"keep a clear view of the direction of travel. when the load blocks you, <b>drive in reverse / facing away from the load</b> — never guess, never put a spotter on the truck."},
+  {m:"module 3 · travel & slopes", q:"going down a ramp with a load, you should:", type:"mc",
+   opts:["drive forward, forks low","drive in reverse, forks raised just enough to clear the surface","turn sideways to slow down","drive forward fast to keep momentum"], ans:1,
+   why:"on a downgrade keep the <b>heavy end uphill</b> — so with a load you drive <b>in reverse</b>, forks raised only enough to clear the ground. and never turn on a ramp."},
+  {m:"module 3 · travel & slopes", q:"raising the forks high while driving gives better visibility, so it's encouraged.", type:"tf", ans:1,
+   why:"false. <b>keep the forks low while traveling</b> (loaded or empty), level or tilted slightly back. high forks raise the center of gravity and tip the truck."},
+  {m:"module 3 · travel & slopes", q:"how high off the ground should you carry a load while traveling?", type:"mc",
+   opts:["as high as the mast allows","4–12 inches, tilted back","resting on the ground","exactly 24 inches"], ans:1,
+   why:"carry the load <b>roughly 4–12 inches off the ground, tilted back</b> to cradle it. low and back = stable; high = a lever working against you."},
+
+  // ---- module 4: pedestrians & parking ----
+  {m:"module 4 · pedestrians & parking", q:"a pedestrian steps into your path. who has the right-of-way?", type:"mc",
+   opts:["the forklift — it can't stop fast","the pedestrian, always","whoever got there first","depends on the aisle"], ans:1,
+   why:"<b>pedestrians always have the right-of-way.</b> you yield, honk, and stop — every time, at every corner and step-out."},
+  {m:"module 4 · pedestrians & parking", q:"a coworker hops on the forks for a quick lift across the dock. that's allowed if it's short.", type:"tf", ans:1,
+   why:"false. <b>no passengers, no riders</b> on the forklift, forks, pallet or load while it's moving. a forklift is not a ride."},
+  {m:"module 4 · pedestrians & parking", q:"when you park the forklift, the full sequence is:", type:"mc",
+   opts:["just pull the key","neutralize controls, power off, set brake, remove key, forks flat on the floor","leave it running for the next operator","raise forks and walk away"], ans:1,
+   why:"parking = <b>neutralize controls, power off, set the brake, remove the key, lower the forks flat to the floor</b>, clear of aisles and exits. raised forks are a trip-and-impale hazard."},
+  {m:"module 4 · pedestrians & parking", q:"you have to park briefly on a slight incline. you must:", type:"mc",
+   opts:["leave it in gear","block / chock the wheels","point it downhill","nothing, the brake's enough"], ans:1,
+   why:"a forklift may not be left on an incline unless it's safely parked <b>and the wheels are blocked/chocked.</b> brakes fail; chocks don't."},
+  {m:"module 4 · pedestrians & parking", q:"at what point is the forklift 'unattended' — needing a full shutdown?", type:"mc",
+   opts:["the second you stand up","when you move more than 25 ft away or out of sight","after 5 minutes","only at end of shift"], ans:1,
+   why:"if you move <b>more than 25 feet from the truck, or out of sight of it</b>, it's unattended — shut it off fully. a running, walked-away forklift is a runaway waiting to happen."},
+
+  // ---- module 5: fueling + the load-center math ----
+  {m:"module 5 · fueling + the math", q:"refueling a gas or diesel forklift: no smoking or open flames within:", type:"mc",
+   opts:["5 feet","10 feet","25 feet","100 feet"], ans:2,
+   why:"<b>no smoking or open flames within 25 feet</b> of the refueling station, and let the engine cool first. fuel vapor travels."},
+  {m:"module 5 · fueling + the math", q:"changing a propane cylinder, you can use a metal wrench to crack the connecting nut.", type:"tf", ans:1,
+   why:"false. <b>do not use metal tools</b> on the connection — a spark at a propane fitting is a fire. close the valve, run the engine dry, then disconnect by hand with thermal gloves."},
+  {m:"module 5 · fueling + the math", q:"a forklift is rated 5,000 lb at a 24″ load center. your load's actual center is 28″. the most you should carry is about:", type:"mc",
+   opts:["5,000 lb — rating is the rating","4,285 lb","5,833 lb","3,000 lb"], ans:1,
+   why:"derate it: <b>(24 ÷ 28) × 5,000 ≈ 4,285 lb.</b> a load's center sitting farther out cuts real capacity — the exact 'tribal knowledge' a binder buries and a new hire never does in their head."}
+];
+
+let i=0, xp=0, hearts=3, correct=0, streak=0, best=0, picked=null, locked=false;
+
+const $ = id => document.getElementById(id);
+
+function start(){ $("start").classList.add("hide"); $("quiz").classList.remove("hide"); render(); }
+
+function render(){
+  locked=false; picked=null;
+  const item=Q[i];
+  $("modtag").textContent=item.m;
+  $("qtext").textContent=item.q;
+  $("fill").style.width=((i)/Q.length*100)+"%";
+  $("xp").textContent=xp+" xp";
+  $("hearts").textContent="♥".repeat(Math.max(hearts,0))+"♡".repeat(Math.max(3-hearts,0));
+  const opts=$("opts"); opts.innerHTML="";
+  const choices = item.type==="tf" ? ["true","false"] : item.opts;
+  choices.forEach((c,idx)=>{
+    const b=document.createElement("button");
+    b.className="opt"; b.textContent=c;
+    b.onclick=()=>choose(idx,b);
+    opts.appendChild(b);
+  });
+}
+
+function choose(idx,el){
+  if(locked) return;
+  document.querySelectorAll(".opt").forEach(o=>o.classList.remove("sel"));
+  el.classList.add("sel");
+  picked=idx;
+  // auto-submit for snappy feel
+  submit();
+}
+
+function submit(){
+  if(picked===null || locked) return;
+  locked=true;
+  const item=Q[i];
+  const buttons=document.querySelectorAll(".opt");
+  const right = picked===item.ans;
+  buttons.forEach((b,idx)=>{
+    b.disabled=true;
+    if(idx===item.ans) b.classList.add("correct");
+    else if(idx===picked) b.classList.add("wrong");
+  });
+
+  const fb=$("fb");
+  if(right){
+    correct++; streak++; best=Math.max(best,streak);
+    let gain=10;
+    if(streak>0 && streak%3===0){ gain+=5; toast("🔥 "+streak+" streak · +5 bonus"); }
+    xp+=gain;
+    $("fbHead").textContent="✓ correct  +"+gain+" xp";
+    fb.className="fb ok show";
+  }else{
+    streak=0; hearts--;
+    $("fbHead").textContent="✕ not quite";
+    fb.className="fb no show";
+    if(hearts<=0){ hearts=3; setTimeout(()=>toast("old habits crept back — hearts reset"),300); }
+  }
+  $("fbWhy").innerHTML=item.why;
+  $("xp").textContent=xp+" xp";
+  $("hearts").textContent="♥".repeat(hearts)+"♡".repeat(3-hearts);
+}
+
+function next(){
+  $("fb").className="fb";
+  i++;
+  if(i>=Q.length){ finish(); return; }
+  render();
+}
+
+function finish(){
+  $("quiz").classList.add("hide");
+  $("complete").classList.remove("hide");
+  const pct=Math.round(correct/Q.length*100);
+  $("masteryNum").textContent=pct+"%";
+  $("cScore").textContent=correct+"/"+Q.length;
+  $("cXp").textContent=xp;
+  $("cStreak").textContent=best;
+  let line;
+  if(pct>=90) line="floor-ready. this operator retained the sop — and you can prove it.";
+  else if(pct>=70) line="mostly there. the gaps above are the habits a supervisor would want re-trained before day one.";
+  else line="this is exactly the operator a signed binder would've cleared anyway. that gap is the whole pitch.";
+  $("completeLine").textContent=line;
+  $("fill").style.width="100%";
+}
+
+function restart(){
+  i=0;xp=0;hearts=3;correct=0;streak=0;best=0;picked=null;locked=false;
+  $("complete").classList.add("hide"); $("quiz").classList.remove("hide"); render();
+}
+
+let toastTimer;
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),1600);
+}
+</script>
+</body>
+</html>
